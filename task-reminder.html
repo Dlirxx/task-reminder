@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>事项管家 - 重要事务记录 & 闹钟提醒</title>
+    <!-- TDesign Vue Next CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.css">
+    <!-- TDesign Icons CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/tdesign-icons-vue-next/dist/index.css">
+    <style>
+        :root {
+            --primary: #0052D9;
+            --primary-light: #E8F0FE;
+            --primary-hover: #0041B0;
+            --purple: #7C4DFF;
+            --purple-light: #F3EEFF;
+            --purple-hover: #6A3DE8;
+            --bg: #F5F7FC;
+            --card-bg: #FFFFFF;
+            --text: #1D2129;
+            --text-secondary: #86909C;
+            --text-tertiary: #C9CDD4;
+            --border: #E5E6EB;
+            --danger: #E34D59;
+            --warning: #ED7B2F;
+            --success: #00A870;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow: 0 4px 16px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ========== Header ========== */
+        .app-header {
+            background: linear-gradient(135deg, #0052D9 0%, #0041B0 50%, #003399 100%);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(0,82,217,0.25);
+        }
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: rgba(255,255,255,0.18);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            color: #fff;
+            backdrop-filter: blur(10px);
+        }
+        .logo-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+        .logo-subtitle {
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+            font-weight: 400;
+            margin-top: -2px;
+        }
+        .header-time {
+            color: rgba(255,255,255,0.9);
+            font-size: 14px;
+            text-align: right;
+            line-height: 1.4;
+        }
+        .header-time .date { font-size: 15px; font-weight: 600; }
+        .header-time .time { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+
+        /* ========== Main Container ========== */
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 28px 24px 40px;
+        }
+
+        /* ========== Stats Cards ========== */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: var(--transition);
+            cursor: pointer;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            border-radius: 4px 0 0 4px;
+            transition: var(--transition);
+        }
+        .stat-card:hover {
+            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+        }
+        .stat-card.total::before { background: var(--primary); }
+        .stat-card.pending::before { background: var(--warning); }
+        .stat-card.done::before { background: var(--success); }
+        .stat-card.overdue::before { background: var(--danger); }
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .stat-card.total .stat-icon { background: var(--primary-light); color: var(--primary); }
+        .stat-card.pending .stat-icon { background: #FFF3E8; color: var(--warning); }
+        .stat-card.done .stat-icon { background: #E8F8F2; color: var(--success); }
+        .stat-card.overdue .stat-icon { background: #FDECEE; color: var(--danger); }
+        .stat-info { flex: 1; }
+        .stat-value { font-size: 28px; font-weight: 700; line-height: 1.1; }
+        .stat-label { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+        .stat-card.total .stat-value { color: var(--primary); }
+        .stat-card.pending .stat-value { color: var(--warning); }
+        .stat-card.done .stat-value { color: var(--success); }
+        .stat-card.overdue .stat-value { color: var(--danger); }
+
+        /* ========== Filters Bar ========== */
+        .filters-bar {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .search-input-wrap {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+        .search-input {
+            width: 100%;
+            height: 40px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0 16px 0 40px;
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+            background: var(--bg);
+        }
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0,82,217,0.1);
+            background: #fff;
+        }
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-tertiary);
+            font-size: 16px;
+        }
+        .filter-chip {
+            height: 36px;
+            padding: 0 16px;
+            border-radius: 20px;
+            border: 1.5px solid var(--border);
+            background: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            color: var(--text-secondary);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .filter-chip:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .filter-chip.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .filter-chip.purple.active {
+            background: var(--purple);
+            border-color: var(--purple);
+        }
+        .filter-chip.danger.active {
+            background: var(--danger);
+            border-color: var(--danger);
+        }
+        .filter-chip.warning.active {
+            background: var(--warning);
+            border-color: var(--warning);
+        }
+        .filter-chip.success.active {
+            background: var(--success);
+            border-color: var(--success);
+        }
+        .add-btn {
+            height: 40px;
+            padding: 0 20px;
+            border-radius: 20px;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--purple));
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0,82,217,0.3);
+        }
+        .add-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(0,82,217,0.4);
+        }
+        .clear-all-btn {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 20px;
+            border: 1.5px solid var(--danger);
+            background: #fff;
+            color: var(--danger);
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        .clear-all-btn:hover {
+            background: #FDECEE;
+        }
+
+        /* ========== Task List ========== */
+        .task-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .task-list-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .task-list-count {
+            font-size: 12px;
+            color: var(--text-secondary);
+            background: var(--bg);
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        .sort-select {
+            font-size: 13px;
+            padding: 6px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            outline: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            background: #fff;
+        }
+
+        .task-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 16px;
+            min-height: 200px;
+        }
+        .task-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            position: relative;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .task-card:hover {
+            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+        }
+        .task-card.priority-high { border-left-color: var(--danger); }
+        .task-card.priority-medium { border-left-color: var(--warning); }
+        .task-card.priority-low { border-left-color: var(--success); }
+        .task-card.completed { opacity: 0.7; background: #FAFBFC; }
+        .task-card.completed .task-title { text-decoration: line-through; color: var(--text-tertiary); }
+        .task-card.overdue { border-left-color: var(--danger); background: #FFFBFB; }
+
+        .task-card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .task-card-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            flex: 1;
+        }
+        .task-checkbox {
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        .task-checkbox input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+        .task-title-area { flex: 1; min-width: 0; }
+        .task-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+            word-break: break-word;
+            line-height: 1.4;
+        }
+        .task-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.5;
+        }
+        .task-card-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .task-action-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            font-size: 15px;
+            background: transparent;
+            color: var(--text-tertiary);
+        }
+        .task-action-btn:hover {
+            background: var(--bg);
+            color: var(--text);
+        }
+        .task-action-btn.danger:hover {
+            background: #FDECEE;
+            color: var(--danger);
+        }
+        .task-action-btn.edit:hover {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .task-tags-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .priority-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .priority-badge.high { background: #FDECEE; color: var(--danger); }
+        .priority-badge.medium { background: #FFF3E8; color: var(--warning); }
+        .priority-badge.low { background: #E8F8F2; color: var(--success); }
+        .priority-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .priority-dot.high { background: var(--danger); }
+        .priority-dot.medium { background: var(--warning); }
+        .priority-dot.low { background: var(--success); }
+
+        .category-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            background: var(--purple-light);
+            color: var(--purple);
+        }
+
+        .due-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .due-info.overdue-text { color: var(--danger); font-weight: 600; }
+        .due-info.soon-text { color: var(--warning); font-weight: 600; }
+
+        .remind-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            background: #FFF8E1;
+            color: #F9A825;
+        }
+
+        /* ========== Empty State ========== */
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-tertiary);
+        }
+        .empty-icon {
+            font-size: 56px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        .empty-text {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+        .empty-subtext {
+            font-size: 13px;
+        }
+        .empty-add-btn {
+            margin-top: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 24px;
+            border-radius: 20px;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--purple));
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 2px 8px rgba(0,82,217,0.3);
+        }
+        .empty-add-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,82,217,0.4); }
+
+        /* ========== Alarm Panel ========== */
+        .alarm-section {
+            margin-top: 24px;
+        }
+        .alarm-panel {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--purple);
+        }
+        .alarm-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .alarm-title {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--purple);
+        }
+        .alarm-badge {
+            font-size: 12px;
+            background: var(--purple);
+            color: #fff;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        .alarm-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .alarm-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            background: var(--bg);
+            transition: var(--transition);
+        }
+        .alarm-item:hover { background: var(--purple-light); }
+        .alarm-time {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 50px;
+            text-align: center;
+        }
+        .alarm-task-info { flex: 1; min-width: 0; }
+        .alarm-task-title {
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .alarm-task-date {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .alarm-countdown {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--purple);
+            white-space: nowrap;
+        }
+
+        /* ========== Toast ========== */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: var(--radius-sm);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            animation: slideIn 0.3s ease;
+            max-width: 380px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); }
+        .toast.info { background: var(--primary); }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ========== Dialog Overrides ========== */
+        .t-dialog__header { font-weight: 600; }
+        .t-dialog__body { padding: 20px 24px !important; }
+
+        /* ========== Scrollbar ========== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #D0D5DD; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #B0B5BD; }
+
+        /* ========== Responsive ========== */
+        @media (max-width: 768px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .task-grid { grid-template-columns: 1fr; }
+            .filters-bar { padding: 12px; gap: 8px; }
+            .header-inner { padding: 0 16px; }
+            .main-container { padding: 16px 12px 32px; }
+            .header-time .date { font-size: 13px; }
+            .header-time .time { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="logo-area">
+                <div class="logo-icon">📋</div>
+                <div>
+                    <div class="logo-title">事项管家</div>
+                    <div class="logo-subtitle">重要事务记录 · 智能闹钟提醒</div>
+                </div>
+            </div>
+            <div class="header-time">
+                <div class="date">{{ currentDate }}</div>
+                <div class="time">{{ currentTime }}</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Stats Cards -->
+        <div class="stats-row">
+            <div class="stat-card total" @click="filterStatus = 'all'">
+                <div class="stat-icon">📊</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ stats.total }}</div>
+                    <div class="stat-label">全部事项</div>
+                </div>
+            </div>
+            <div class="stat-card pending" @click="filterStatus = 'pending'">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ stats.pending }}</div>
+                    <div class="stat-label">待完成</div>
+                </div>
+            </div>
+            <div class="stat-card done" @click="filterStatus = 'done'">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ stats.done }}</div>
+                    <div class="stat-label">已完成</div>
+                </div>
+            </div>
+            <div class="stat-card overdue" @click="filterStatus = 'overdue'">
+                <div class="stat-icon">⚠️</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ stats.overdue }}</div>
+                    <div class="stat-label">已逾期</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="filters-bar">
+            <div class="search-input-wrap">
+                <span class="search-icon">🔍</span>
+                <input class="search-input" v-model="searchQuery" placeholder="搜索事项标题..." @input="onSearchInput" />
+            </div>
+
+            <button class="filter-chip" :class="{ active: filterStatus === 'all' }"
+                @click="filterStatus = 'all'">全部</button>
+            <button class="filter-chip warning" :class="{ active: filterStatus === 'pending' }"
+                @click="filterStatus = 'pending'">待完成</button>
+            <button class="filter-chip success" :class="{ active: filterStatus === 'done' }"
+                @click="filterStatus = 'done'">已完成</button>
+            <button class="filter-chip danger" :class="{ active: filterStatus === 'overdue' }"
+                @click="filterStatus = 'overdue'">已逾期</button>
+
+            <select class="sort-select" v-model="filterCategory" @change="onSearchInput">
+                <option value="all">全部分类</option>
+                <option value="work">💼 工作</option>
+                <option value="personal">👤 个人</option>
+                <option value="study">📚 学习</option>
+                <option value="health">❤️ 健康</option>
+                <option value="finance">💰 财务</option>
+            </select>
+
+            <select class="sort-select" v-model="filterPriority" @change="onSearchInput">
+                <option value="all">全部优先级</option>
+                <option value="high">🔴 高优先级</option>
+                <option value="medium">🟠 中优先级</option>
+                <option value="low">🟢 低优先级</option>
+            </select>
+
+            <button class="add-btn" @click="openAddDialog">
+                <span>＋</span> 新建事项
+            </button>
+        </div>
+
+        <!-- Task List -->
+        <div class="task-list-header">
+            <div class="task-list-title">
+                📝 事项列表
+                <span class="task-list-count">{{ filteredTasks.length }} 项</span>
+            </div>
+            <select class="sort-select" v-model="sortBy" @change="onSearchInput">
+                <option value="created">按创建时间</option>
+                <option value="dueDate">按截止日期</option>
+                <option value="priority">按优先级</option>
+            </select>
+        </div>
+
+        <div class="task-grid" v-if="filteredTasks.length > 0">
+            <div v-for="task in filteredTasks" :key="task.id"
+                class="task-card"
+                :class="[
+                    'priority-' + task.priority,
+                    task.completed ? 'completed' : '',
+                    isOverdue(task) ? 'overdue' : ''
+                ]">
+                <div class="task-card-header">
+                    <div class="task-card-left">
+                        <label class="task-checkbox" @click.stop>
+                            <input type="checkbox" :checked="task.completed" @change="toggleComplete(task)" />
+                        </label>
+                        <div class="task-title-area" @click="openEditDialog(task)">
+                            <div class="task-title">{{ task.title }}</div>
+                            <div class="task-desc" v-if="task.description">{{ task.description }}</div>
+                        </div>
+                    </div>
+                    <div class="task-card-actions">
+                        <button class="task-action-btn edit" title="编辑" @click.stop="openEditDialog(task)">✏️</button>
+                        <button class="task-action-btn danger" title="删除" @click.stop="deleteTask(task)">🗑️</button>
+                    </div>
+                </div>
+
+                <div class="task-tags-row">
+                    <span class="priority-badge" :class="task.priority">
+                        <span class="priority-dot" :class="task.priority"></span>
+                        {{ priorityLabel(task.priority) }}
+                    </span>
+                    <span class="category-tag">
+                        {{ categoryIcon(task.category) }} {{ categoryLabel(task.category) }}
+                    </span>
+                    <span class="remind-badge" v-if="task.remindBefore > 0">
+                        ⏰ 提前{{ task.remindBefore }}分钟提醒
+                    </span>
+                </div>
+
+                <div class="due-info" :class="getDueClass(task)" v-if="task.dueDate">
+                    <span>📅</span>
+                    <span>{{ task.dueDate }} {{ task.dueTime || '' }}</span>
+                    <span v-if="!task.completed" style="margin-left:auto">
+                        {{ getDueText(task) }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="task-grid" v-else>
+            <div class="empty-state">
+                <div class="empty-icon">📭</div>
+                <div class="empty-text">
+                    {{ searchQuery || filterStatus !== 'all' || filterCategory !== 'all' || filterPriority !== 'all'
+                        ? '没有找到匹配的事项' : '还没有任何事项' }}
+                </div>
+                <div class="empty-subtext" v-if="!searchQuery && filterStatus === 'all' && filterCategory === 'all' && filterPriority === 'all'">
+                    点击下方按钮创建你的第一个重要事项
+                </div>
+                <button class="empty-add-btn" v-if="!searchQuery && filterStatus === 'all' && filterCategory === 'all' && filterPriority === 'all'"
+                    @click="openAddDialog">
+                    <span>＋</span> 创建事项
+                </button>
+            </div>
+        </div>
+
+        <!-- Alarm Panel -->
+        <div class="alarm-section" v-if="upcomingAlarms.length > 0">
+            <div class="alarm-panel">
+                <div class="alarm-header">
+                    <div class="alarm-title">
+                        🔔 即将提醒
+                        <span class="alarm-badge">{{ upcomingAlarms.length }}</span>
+                    </div>
+                    <span style="font-size:12px;color:var(--text-tertiary)">浏览器通知权限: {{ notifyPermissionText }}</span>
+                </div>
+                <div class="alarm-list">
+                    <div class="alarm-item" v-for="alarm in upcomingAlarms.slice(0, 5)" :key="alarm.id">
+                        <div class="alarm-time">{{ alarm.dueTime || '--:--' }}</div>
+                        <div class="alarm-task-info">
+                            <div class="alarm-task-title">{{ alarm.title }}</div>
+                            <div class="alarm-task-date">{{ alarm.dueDate }}</div>
+                        </div>
+                        <div class="alarm-countdown">{{ getAlarmCountdown(alarm) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Dialog -->
+    <t-dialog
+        v-model:visible="dialogVisible"
+        :header="isEditing ? '编辑事项' : '新建重要事项'"
+        width="560px"
+        :confirm-btn="null"
+        :cancel-btn="null"
+        :close-on-overlay-click="false"
+        destroy-on-close
+    >
+        <div style="padding: 8px 0;">
+            <div style="margin-bottom: 20px;">
+                <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);">
+                    事项标题 <span style="color:var(--danger)">*</span>
+                </label>
+                <input
+                    v-model="form.title"
+                    placeholder="请输入事项标题..."
+                    style="width:100%;height:42px;border:1.5px solid var(--border);border-radius:8px;padding:0 14px;font-size:14px;outline:none;transition:var(--transition);"
+                    :style="{ borderColor: formErrors.title ? 'var(--danger)' : 'var(--border)' }"
+                    @focus="$event.target.style.borderColor='var(--primary)';$event.target.style.boxShadow='0 0 0 3px rgba(0,82,217,0.1)'"
+                    @blur="$event.target.style.borderColor=formErrors.title?'var(--danger)':'var(--border)';$event.target.style.boxShadow='none'"
+                />
+                <span v-if="formErrors.title" style="color:var(--danger);font-size:12px;margin-top:4px;display:block;">{{ formErrors.title }}</span>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);">事项描述</label>
+                <textarea
+                    v-model="form.description"
+                    placeholder="添加详细描述（可选）..."
+                    rows="3"
+                    style="width:100%;border:1.5px solid var(--border);border-radius:8px;padding:10px 14px;font-size:14px;outline:none;resize:vertical;font-family:inherit;transition:var(--transition);"
+                    @focus="$event.target.style.borderColor='var(--primary)';$event.target.style.boxShadow='0 0 0 3px rgba(0,82,217,0.1)'"
+                    @blur="$event.target.style.borderColor='var(--border)';$event.target.style.boxShadow='none'"
+                ></textarea>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+                <div>
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);">分类</label>
+                    <select v-model="form.category"
+                        style="width:100%;height:42px;border:1.5px solid var(--border);border-radius:8px;padding:0 12px;font-size:14px;outline:none;cursor:pointer;background:#fff;transition:var(--transition);"
+                        @focus="$event.target.style.borderColor='var(--primary)'"
+                        @blur="$event.target.style.borderColor='var(--border)'">
+                        <option value="work">💼 工作</option>
+                        <option value="personal">👤 个人</option>
+                        <option value="study">📚 学习</option>
+                        <option value="health">❤️ 健康</option>
+                        <option value="finance">💰 财务</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);">优先级</label>
+                    <select v-model="form.priority"
+                        style="width:100%;height:42px;border:1.5px solid var(--border);border-radius:8px;padding:0 12px;font-size:14px;outline:none;cursor:pointer;background:#fff;transition:var(--transition);"
+                        @focus="$event.target.style.borderColor='var(--primary)'"
+                        @blur="$event.target.style.borderColor='var(--border)'">
+                        <option value="high">🔴 高优先级</option>
+                        <option value="medium">🟠 中优先级</option>
+                        <option value="low">🟢 低优先级</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+                <div>
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);">截止日期</label>
+                    <input type="date" v-model="form.dueDate"
+                        style="width:100%;height:42px;border:1.5px solid var(--border);border-radius:8px;padding:0 12px;font-size:14px;outline:none;cursor:pointer;background:#fff;transition:var(--transition);"
+                        @focus="$event.target.style.borderColor='var(--primary)'"
+                        @blur="$event.target.style.borderColor='var(--border)'" />
+                </div>
+                <div>
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);">截止时间</label>
+                    <input type="time" v-model="form.dueTime"
+                        style="width:100%;height:42px;border:1.5px solid var(--border);border-radius:8px;padding:0 12px;font-size:14px;outline:none;cursor:pointer;background:#fff;transition:var(--transition);"
+                        @focus="$event.target.style.borderColor='var(--primary)'"
+                        @blur="$event.target.style.borderColor='var(--border)'" />
+                </div>
+            </div>
+
+            <div style="margin-bottom:24px;">
+                <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);">
+                    提前提醒 ⏰
+                </label>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <label v-for="opt in remindOptions" :key="opt.value"
+                        style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:500;transition:var(--transition);"
+                        :style="{
+                            border: '1.5px solid ' + (form.remindBefore === opt.value ? 'var(--purple)' : 'var(--border)'),
+                            background: form.remindBefore === opt.value ? 'var(--purple-light)' : '#fff',
+                            color: form.remindBefore === opt.value ? 'var(--purple)' : 'var(--text-secondary)'
+                        }"
+                        @click="form.remindBefore = opt.value">
+                        {{ opt.label }}
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <template #footer>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button @click="dialogVisible = false"
+                    style="height:40px;padding:0 24px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:14px;cursor:pointer;color:var(--text-secondary);transition:var(--transition);font-weight:500;"
+                    onmouseover="this.style.borderColor='var(--primary)';this.style.color='var(--primary)'"
+                    onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-secondary)'">
+                    取消
+                </button>
+                <button @click="saveTask"
+                    style="height:40px;padding:0 28px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--primary),var(--purple));color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:var(--transition);box-shadow:0 2px 8px rgba(0,82,217,0.3);"
+                    onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 16px rgba(0,82,217,0.4)'"
+                    onmouseout="this.style.transform='';this.style.boxShadow='0 2px 8px rgba(0,82,217,0.3)'">
+                    {{ isEditing ? '💾 保存修改' : '✨ 创建事项' }}
+                </button>
+            </div>
+        </template>
+    </t-dialog>
+
+    <!-- Toast Container -->
+    <div class="toast-container">
+        <div v-for="toast in toasts" :key="toast.id" class="toast" :class="toast.type">
+            <span>{{ toast.icon }}</span>
+            <span>{{ toast.message }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Vue 3 -->
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<!-- TDesign Vue Next -->
+<script src="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.js"></script>
+
+<script>
+const { createApp, ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
+
+const app = createApp({
+    setup() {
+        // ========== State ==========
+        const tasks = ref([]);
+        const searchQuery = ref('');
+        const filterStatus = ref('all');
+        const filterCategory = ref('all');
+        const filterPriority = ref('all');
+        const sortBy = ref('created');
+        const dialogVisible = ref(false);
+        const isEditing = ref(false);
+        const editingId = ref(null);
+        const currentDate = ref('');
+        const currentTime = ref('');
+        const notifySupported = ref(false);
+        const notifyGranted = ref(false);
+        const toasts = ref([]);
+        let toastId = 0;
+        let clockTimer = null;
+        let alarmTimer = null;
+
+        const form = reactive({
+            title: '',
+            description: '',
+            category: 'work',
+            priority: 'medium',
+            dueDate: '',
+            dueTime: '',
+            remindBefore: 15,
+        });
+
+        const formErrors = reactive({
+            title: '',
+        });
+
+        const remindOptions = [
+            { value: 0, label: '不提醒' },
+            { value: 5, label: '5分钟前' },
+            { value: 15, label: '15分钟前' },
+            { value: 30, label: '30分钟前' },
+            { value: 60, label: '1小时前' },
+            { value: 120, label: '2小时前' },
+            { value: 1440, label: '1天前' },
+        ];
+
+        // ========== Computed ==========
+        const stats = computed(() => {
+            const now = new Date();
+            const total = tasks.value.length;
+            const done = tasks.value.filter(t => t.completed).length;
+            const overdue = tasks.value.filter(t => !t.completed && isOverdueRaw(t, now)).length;
+            const pending = total - done;
+            return { total, pending, done, overdue };
+        });
+
+        const filteredTasks = computed(() => {
+            let result = [...tasks.value];
+
+            // Search filter
+            if (searchQuery.value) {
+                const q = searchQuery.value.toLowerCase();
+                result = result.filter(t =>
+                    t.title.toLowerCase().includes(q) ||
+                    (t.description && t.description.toLowerCase().includes(q))
+                );
+            }
+
+            // Status filter
+            if (filterStatus.value === 'pending') {
+                result = result.filter(t => !t.completed);
+            } else if (filterStatus.value === 'done') {
+                result = result.filter(t => t.completed);
+            } else if (filterStatus.value === 'overdue') {
+                result = result.filter(t => !t.completed && isOverdueRaw(t));
+            }
+
+            // Category filter
+            if (filterCategory.value !== 'all') {
+                result = result.filter(t => t.category === filterCategory.value);
+            }
+
+            // Priority filter
+            if (filterPriority.value !== 'all') {
+                result = result.filter(t => t.priority === filterPriority.value);
+            }
+
+            // Sort
+            if (sortBy.value === 'dueDate') {
+                result.sort((a, b) => {
+                    if (!a.dueDate && !b.dueDate) return 0;
+                    if (!a.dueDate) return 1;
+                    if (!b.dueDate) return -1;
+                    const da = a.dueDate + (a.dueTime || '00:00');
+                    const db = b.dueDate + (b.dueTime || '00:00');
+                    return da.localeCompare(db);
+                });
+            } else if (sortBy.value === 'priority') {
+                const pOrder = { high: 0, medium: 1, low: 2 };
+                result.sort((a, b) => (pOrder[a.priority] || 2) - (pOrder[b.priority] || 2));
+            } else {
+                result.sort((a, b) => b.createdAt - a.createdAt);
+            }
+
+            return result;
+        });
+
+        const upcomingAlarms = computed(() => {
+            const now = new Date();
+            return tasks.value
+                .filter(t => !t.completed && t.dueDate && t.dueTime && t.remindBefore > 0)
+                .map(t => {
+                    const alarmTime = getAlarmTime(t);
+                    return { ...t, alarmTime };
+                })
+                .filter(t => t.alarmTime > now)
+                .sort((a, b) => a.alarmTime - b.alarmTime)
+                .slice(0, 10);
+        });
+
+        const notifyPermissionText = computed(() => {
+            if (!notifySupported.value) return '不支持';
+            if (notifyGranted.value) return '已开启 ✅';
+            return '未开启';
+        });
+
+        // ========== Methods ==========
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).slice(2, 11);
+        }
+
+        function isOverdueRaw(task, nowOverride) {
+            if (!task.dueDate) return false;
+            const now = nowOverride || new Date();
+            const dueStr = task.dueDate + 'T' + (task.dueTime || '23:59') + ':00';
+            const dueTime = new Date(dueStr);
+            return dueTime < now;
+        }
+
+        function isOverdue(task) {
+            return !task.completed && isOverdueRaw(task);
+        }
+
+        function getDueClass(task) {
+            if (task.completed) return '';
+            if (!task.dueDate) return '';
+            const now = new Date();
+            const dueStr = task.dueDate + 'T' + (task.dueTime || '23:59') + ':00';
+            const dueTime = new Date(dueStr);
+            const diffMs = dueTime - now;
+            if (diffMs < 0) return 'overdue-text';
+            if (diffMs < 3600000) return 'soon-text'; // less than 1 hour
+            return '';
+        }
+
+        function getDueText(task) {
+            if (!task.dueDate) return '';
+            const now = new Date();
+            const dueStr = task.dueDate + 'T' + (task.dueTime || '23:59') + ':00';
+            const dueTime = new Date(dueStr);
+            const diffMs = dueTime - now;
+
+            if (diffMs < 0) {
+                const absMs = Math.abs(diffMs);
+                const days = Math.floor(absMs / 86400000);
+                const hours = Math.floor((absMs % 86400000) / 3600000);
+                if (days > 0) return `已逾期 ${days} 天`;
+                if (hours > 0) return `已逾期 ${hours} 小时`;
+                return '已逾期';
+            }
+
+            const days = Math.floor(diffMs / 86400000);
+            const hours = Math.floor((diffMs % 86400000) / 3600000);
+            const mins = Math.floor((diffMs % 3600000) / 60000);
+
+            if (days > 0) return `还有 ${days} 天`;
+            if (hours > 0) return `还有 ${hours} 小时 ${mins} 分钟`;
+            if (mins > 0) return `还有 ${mins} 分钟`;
+            return '即将到期';
+        }
+
+        function getAlarmCountdown(alarm) {
+            const now = new Date();
+            const diffMs = alarm.alarmTime - now;
+            if (diffMs < 0) return '已过期';
+            const days = Math.floor(diffMs / 86400000);
+            const hours = Math.floor((diffMs % 86400000) / 3600000);
+            const mins = Math.floor((diffMs % 3600000) / 60000);
+            if (days > 0) return `${days}天后提醒`;
+            if (hours > 0) return `${hours}小时${mins}分钟后`;
+            if (mins > 0) return `${mins}分钟后`;
+            return '即将提醒';
+        }
+
+        function getAlarmTime(task) {
+            const dueStr = task.dueDate + 'T' + task.dueTime + ':00';
+            const dueTime = new Date(dueStr);
+            return new Date(dueTime.getTime() - task.remindBefore * 60000);
+        }
+
+        function priorityLabel(p) {
+            const map = { high: '高优先级', medium: '中优先级', low: '低优先级' };
+            return map[p] || p;
+        }
+
+        function categoryLabel(c) {
+            const map = { work: '工作', personal: '个人', study: '学习', health: '健康', finance: '财务' };
+            return map[c] || c;
+        }
+
+        function categoryIcon(c) {
+            const map = { work: '💼', personal: '👤', study: '📚', health: '❤️', finance: '💰' };
+            return map[c] || '📌';
+        }
+
+        function showToast(message, type = 'info') {
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            const id = ++toastId;
+            toasts.value.push({ id, message, type, icon: icons[type] || 'ℹ️' });
+            setTimeout(() => {
+                toasts.value = toasts.value.filter(t => t.id !== id);
+            }, 3000);
+        }
+
+        function onSearchInput() {
+            // Reactive, no-op needed - computed handles it
+        }
+
+        function resetForm() {
+            form.title = '';
+            form.description = '';
+            form.category = 'work';
+            form.priority = 'medium';
+            form.dueDate = '';
+            form.dueTime = '';
+            form.remindBefore = 15;
+            formErrors.title = '';
+            isEditing.value = false;
+            editingId.value = null;
+        }
+
+        function openAddDialog() {
+            resetForm();
+            dialogVisible.value = true;
+        }
+
+        function openEditDialog(task) {
+            resetForm();
+            isEditing.value = true;
+            editingId.value = task.id;
+            form.title = task.title;
+            form.description = task.description || '';
+            form.category = task.category;
+            form.priority = task.priority;
+            form.dueDate = task.dueDate || '';
+            form.dueTime = task.dueTime || '';
+            form.remindBefore = task.remindBefore;
+            dialogVisible.value = true;
+        }
+
+        function saveTask() {
+            // Validate
+            if (!form.title.trim()) {
+                formErrors.title = '请输入事项标题';
+                return;
+            }
+            formErrors.title = '';
+
+            const taskData = {
+                id: isEditing.value ? editingId.value : generateId(),
+                title: form.title.trim(),
+                description: form.description.trim(),
+                category: form.category,
+                priority: form.priority,
+                dueDate: form.dueDate,
+                dueTime: form.dueTime,
+                remindBefore: form.remindBefore,
+                completed: false,
+                createdAt: isEditing.value
+                    ? (tasks.value.find(t => t.id === editingId.value)?.createdAt || Date.now())
+                    : Date.now(),
+                notified: false,
+            };
+
+            if (isEditing.value) {
+                const idx = tasks.value.findIndex(t => t.id === editingId.value);
+                if (idx !== -1) {
+                    taskData.completed = tasks.value[idx].completed;
+                    taskData.notified = tasks.value[idx].notified;
+                    tasks.value[idx] = taskData;
+                }
+                showToast('事项已更新', 'success');
+            } else {
+                tasks.value.push(taskData);
+                showToast('事项创建成功', 'success');
+            }
+
+            dialogVisible.value = false;
+            saveToStorage();
+        }
+
+        function deleteTask(task) {
+            if (confirm(`确定要删除事项「${task.title}」吗？此操作不可恢复。`)) {
+                tasks.value = tasks.value.filter(t => t.id !== task.id);
+                saveToStorage();
+                showToast('事项已删除', 'error');
+            }
+        }
+
+        function toggleComplete(task) {
+            task.completed = !task.completed;
+            if (task.completed) {
+                task.notified = true;
+            }
+            saveToStorage();
+            const msg = task.completed ? '✅ 事项已完成' : '事项已标记为未完成';
+            showToast(msg, task.completed ? 'success' : 'info');
+        }
+
+        // ========== Persistence ==========
+        function saveToStorage() {
+            localStorage.setItem('taskReminder_data', JSON.stringify(tasks.value));
+        }
+
+        function loadFromStorage() {
+            const raw = localStorage.getItem('taskReminder_data');
+            if (raw) {
+                try {
+                    tasks.value = JSON.parse(raw);
+                } catch (e) {
+                    tasks.value = [];
+                }
+            }
+        }
+
+        // ========== Clock ==========
+        function updateClock() {
+            const now = new Date();
+            const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+            currentDate.value = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${weekDays[now.getDay()]}`;
+            currentTime.value = now.toLocaleTimeString('zh-CN', { hour12: false });
+        }
+
+        // ========== Alarm Checker ==========
+        function playAlarmSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.15 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + i * 0.15);
+                    osc.stop(ctx.currentTime + i * 0.15 + 0.4);
+                });
+            } catch (e) {
+                // Audio not supported
+            }
+        }
+
+        function checkAlarms() {
+            const now = new Date();
+            let triggered = false;
+
+            tasks.value.forEach(task => {
+                if (task.completed || task.notified) return;
+                if (!task.dueDate || !task.dueTime || task.remindBefore <= 0) return;
+
+                const alarmTime = getAlarmTime(task);
+                // Check if alarm time has been reached (within the last 2 minutes)
+                const diffMs = now - alarmTime;
+
+                if (diffMs >= 0 && diffMs < 120000) { // Within 2 min window
+                    task.notified = true;
+                    triggered = true;
+
+                    // Browser notification
+                    if (notifyGranted.value) {
+                        new Notification('🔔 事项提醒', {
+                            body: `「${task.title}」将在 ${task.remindBefore} 分钟后到期\n截止时间: ${task.dueDate} ${task.dueTime}`,
+                            icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🔔</text></svg>',
+                            requireInteraction: true,
+                        });
+                    }
+
+                    showToast(`⏰ 「${task.title}」即将到期！`, 'warning');
+                }
+            });
+
+            if (triggered) {
+                playAlarmSound();
+                saveToStorage();
+            }
+        }
+
+        // ========== Notification Permission ==========
+        function requestNotifyPermission() {
+            if (!('Notification' in window)) {
+                notifySupported.value = false;
+                return;
+            }
+            notifySupported.value = true;
+            if (Notification.permission === 'granted') {
+                notifyGranted.value = true;
+            } else if (Notification.permission !== 'denied') {
+                Notification.requestPermission().then(perm => {
+                    notifyGranted.value = perm === 'granted';
+                });
+            }
+        }
+
+        // ========== Lifecycle ==========
+        onMounted(() => {
+            loadFromStorage();
+            updateClock();
+            clockTimer = setInterval(updateClock, 1000);
+            alarmTimer = setInterval(checkAlarms, 10000); // Check every 10 seconds
+            requestNotifyPermission();
+
+            // Re-check permission periodically
+            setInterval(() => {
+                if (notifySupported.value && Notification.permission === 'granted') {
+                    notifyGranted.value = true;
+                }
+            }, 30000);
+        });
+
+        onUnmounted(() => {
+            if (clockTimer) clearInterval(clockTimer);
+            if (alarmTimer) clearInterval(alarmTimer);
+        });
+
+        // Watch for filter status changes to also reset the stats click behavior
+        watch(filterStatus, (val) => {
+            if (val === 'overdue') {
+                filterPriority.value = 'all';
+            }
+        });
+
+        return {
+            tasks,
+            searchQuery,
+            filterStatus,
+            filterCategory,
+            filterPriority,
+            sortBy,
+            dialogVisible,
+            isEditing,
+            form,
+            formErrors,
+            remindOptions,
+            stats,
+            filteredTasks,
+            upcomingAlarms,
+            notifyPermissionText,
+            currentDate,
+            currentTime,
+            toasts,
+            isOverdue,
+            getDueClass,
+            getDueText,
+            getAlarmCountdown,
+            priorityLabel,
+            categoryLabel,
+            categoryIcon,
+            onSearchInput,
+            openAddDialog,
+            openEditDialog,
+            saveTask,
+            deleteTask,
+            toggleComplete,
+            showToast,
+        };
+    }
+});
+
+// Register TDesign (with fallback for different CDN global names)
+const TDesignLib = window.TDesignVueNext || window.TDesign || window.tdesign;
+if (TDesignLib) {
+    app.use(TDesignLib);
+} else {
+    console.warn('TDesign library not detected. Some components may not render properly.');
+}
+
+app.mount('#app');
+</script>
+
+</body>
+</html>
